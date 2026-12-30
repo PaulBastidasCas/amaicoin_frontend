@@ -1,0 +1,10 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* nada empuja la pantalla hacia un lado */
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.page > * {
+  max-width: 100%;
+}

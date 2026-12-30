@@ -1,0 +1,26 @@
+.button {
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  background: var(--frambuesa);
+  color: var(--papel);
+  font-weight: 700;
+  cursor: pointer;
+  clip-path: var(--esquinas-pixel);
+}
+
+.button:active {
+  background: var(--mora);
+}
+
+/* El recorte taparía un contorno por fuera. */
+.button:focus-visible {
+  outline-color: var(--limon);
+  outline-offset: -8px;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}

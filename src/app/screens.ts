@@ -1,0 +1,425 @@
+/**
+ * El mapa de la PWA: cada pantalla, quién entra, qué requisitos cumple y qué rutas de la API usa. De aquí salen las rutas, el menú
+ * del administrador y las pantallas por hacer. Para construir una, se crea en features/ y se anota en ready.ts.
+ */
+export type Access =
+  | 'public' // cualquiera, con o sin cuenta
+  | 'account' // cualquiera que haya ingresado
+  | 'student'
+  | 'vendor' // el vendedor y el administrador
+  | 'admin'
+
+export interface Screen {
+  path: string
+  title: string
+  access: Access
+  /** Qué se hace ahí, para quien la va a construir. */
+  about: string
+  /** Características del SRS. */
+  refs: string[]
+  api: string[]
+  /** El grupo del menú del administrador. Sin él, no sale en ese menú. */
+  group?: string
+}
+
+export const screens: Screen[] = [
+  // ---------------------------------------------------------------- comprar, con o sin cuenta
+  {
+    path: '/',
+    title: 'Tienda',
+    access: 'public',
+    about: 'Elegir escuela y turno, y ver lo que hay en el carrito.',
+    refs: ['RF-CAT-01', 'RF-PED-01.25'],
+    api: ['GET /api/public/config', 'GET /api/public/locations', 'GET /api/public/locations/{id}/turns', 'GET /api/public/catalog', 'GET /api/student/catalog'],
+  },
+  {
+    path: '/promociones',
+    title: 'Promociones y tienda digital',
+    access: 'public',
+    about: 'Promociones, productos especiales y, con cuenta, lo digital: prendas, corazones, Pase y cambio de personaje. El invitado los ve; para comprarlos crea una cuenta (AP022).',
+    refs: ['RF-CAT-02', 'RF-MON-04', 'RF-PED-02.11'],
+    api: ['GET /api/public/promotions', 'GET /api/student/promotions', 'GET /api/public/digital-catalog', 'GET /api/student/digital-catalog'],
+  },
+  {
+    path: '/carrito',
+    title: 'Carrito',
+    access: 'public',
+    about: 'Revisar lo elegido, usar un premio, escoger cómo pagar y confirmar. Antes de confirmar dice hasta cuándo se retira y qué pasa si no se retira. El requestKey se crea aquí y se repite en cada reintento.',
+    refs: ['RF-PED-01', 'RF-PED-02', 'RF-PAG-02', 'RF-MON-03', 'RNF-USA-07'],
+    api: ['POST /api/student/orders', 'POST /api/guest/orders', 'GET /api/student/rewards'],
+  },
+  {
+    path: '/pedido-sin-cuenta',
+    title: 'Mi pedido sin cuenta',
+    access: 'public',
+    about: 'El invitado envía su captura, ve su QR y su código, y reclama. El qrToken se guarda en el teléfono y se ofrece descargarlo: sin él ni el código no se entrega. Viaja en el cuerpo, nunca en la dirección.',
+    refs: ['RF-PED-02', 'RF-PAG-01', 'RF-PAG-04'],
+    api: ['POST /api/guest/orders/receipt', 'POST /api/guest/orders/search', 'POST /api/guest/orders/claims'],
+  },
+
+  // ---------------------------------------------------------------- ingresar
+  {
+    path: '/ingresar',
+    title: 'Ingresar',
+    access: 'public',
+    about: 'Con Google o con correo y contraseña.',
+    refs: ['RF-AUT-01', 'RF-AUT-03', 'RF-AUT-04'],
+    api: ['POST /api/auth/google', 'POST /api/auth/login', 'POST /api/auth/refresh', 'POST /api/auth/logout'],
+  },
+  {
+    path: '/registro',
+    title: 'Crear una cuenta',
+    access: 'public',
+    about: 'Pide correo y nombre; la contraseña se elige al abrir el enlace del correo. Responde lo mismo exista o no la cuenta. También pide otro enlace.',
+    refs: ['RF-AUT-03.1', 'RF-AUT-03.8', 'RF-AUT-03.10'],
+    api: ['POST /api/auth/register', 'POST /api/auth/links'],
+  },
+  // Las cuatro siguientes son las direcciones que escribe el backend en sus correos (AuthMailTemplates): no se cambian solas.
+  {
+    path: '/cuenta/confirmar',
+    title: 'Confirmar el correo',
+    access: 'public',
+    about: 'Llega con #token=. Se elige la contraseña y queda confirmada la cuenta.',
+    refs: ['RF-AUT-03.1', 'RF-AUT-03.3'],
+    api: ['POST /api/auth/verify-email'],
+  },
+  {
+    path: '/cuenta/desbloquear',
+    title: 'Desbloquear la contraseña',
+    access: 'public',
+    about: 'Llega con #token=. Un botón lo confirma: abrir el enlace no basta, porque algunos correos lo abren solos.',
+    refs: ['RF-AUT-03.6'],
+    api: ['POST /api/auth/unlock'],
+  },
+  {
+    path: '/cuenta/nueva-contrasena',
+    title: 'Elegir una contraseña nueva',
+    access: 'public',
+    about: 'Llega con #token=. Cierra las sesiones abiertas.',
+    refs: ['RF-AUT-03.10'],
+    api: ['POST /api/auth/reset-password'],
+  },
+  {
+    path: '/billetera/nuevo-pin',
+    title: 'Definir otro PIN',
+    access: 'public',
+    about: 'Llega con #token=, para quien olvidó el PIN de su billetera.',
+    refs: ['RF-AUT-05.6'],
+    api: ['POST /api/auth/reset-pin'],
+  },
+
+  // ---------------------------------------------------------------- mi cuenta, para todos los roles
+  {
+    path: '/cuenta',
+    title: 'Mi cuenta',
+    access: 'account',
+    about: 'Nombre, alias y enlaces a lo demás. Para el estudiante, también los documentos que aceptó.',
+    refs: ['RF-AUT-01.5', 'RF-LEG-01'],
+    api: ['GET /api/account/profile', 'PUT /api/account/profile', 'GET /api/public/documents', 'GET /api/student/consents', 'PUT /api/student/consents/{code}'],
+  },
+  {
+    path: '/cuenta/seguridad',
+    title: 'Contraseña y PIN',
+    access: 'account',
+    about: 'Cambiar la contraseña, unir Google, y crear, cambiar o confirmar el PIN. Ante un 428 (AP018), GET /api/account/pin dice qué falta.',
+    refs: ['RF-AUT-05', 'RF-AUT-03.10', 'RF-AUT-01.9'],
+    api: ['PUT /api/account/password', 'PUT /api/account/google', 'GET /api/account/pin', 'PUT /api/account/pin', 'POST /api/account/pin/confirm', 'POST /api/account/pin/reset-link'],
+  },
+  {
+    path: '/cuenta/sesiones',
+    title: 'Mis sesiones',
+    access: 'account',
+    about: 'Los dispositivos con la sesión abierta, y cerrarlas todas.',
+    refs: ['RF-AUT-04.7'],
+    api: ['GET /api/account/sessions', 'DELETE /api/account/sessions'],
+  },
+
+  // ---------------------------------------------------------------- estudiante
+  {
+    path: '/pedidos',
+    title: 'Mis pedidos',
+    access: 'student',
+    about: 'Los abiertos primero, con lo que falta hacer en cada uno.',
+    refs: ['RF-PED-01', 'RF-TUR-01.9'],
+    api: ['GET /api/student/orders'],
+  },
+  {
+    path: '/pedidos/:id',
+    title: 'Pedido',
+    access: 'student',
+    about: 'ORD-n, QR, código secreto y plazo. Con DeUna: a dónde transferir, cuánto falta y la captura. Avisa antes de anular si contará como una falta (freeCancelUntil).',
+    refs: ['RF-PED-01.11', 'RF-PED-03', 'RF-PAG-01', 'RF-DSP-01.1'],
+    api: ['GET /api/student/orders/{id}', 'POST /api/student/orders/{id}/receipt', 'POST /api/student/orders/{id}/items', 'DELETE /api/student/orders/{id}/items/{itemId}', 'POST /api/student/orders/{id}/cancel'],
+  },
+  {
+    path: '/comprobantes',
+    title: 'Comprobantes rechazados',
+    access: 'student',
+    about: 'Reclamar una vez por pedido y ver la respuesta y la devolución.',
+    refs: ['RF-PAG-04'],
+    api: ['GET /api/student/receipts', 'POST /api/student/receipts/{orderId}/claim'],
+  },
+  {
+    path: '/billetera',
+    title: 'Billetera',
+    access: 'student',
+    about: 'Saldo de TiendaCoin, vencimiento, historial, premios por retirar, código de invitación y canje de códigos físicos.',
+    refs: ['RF-MON-01', 'RF-MON-10', 'RF-GAM-04', 'RF-GAM-05', 'RNF-USA-08'],
+    api: ['GET /api/student/wallet', 'GET /api/student/wallet/history', 'GET /api/student/referral', 'PUT /api/student/referral/referrer', 'POST /api/student/codes/redeem', 'GET /api/student/rewards'],
+  },
+  {
+    path: '/juegos',
+    title: 'Juegos',
+    access: 'student',
+    about: 'Juegos encendidos con sus niveles y corazones, perfil, premios ganados y pausa voluntaria. Dice cuánto se puede ganar hoy (coinsLeftToday) antes de empezar.',
+    refs: ['RF-GAM-01', 'RF-GAM-07', 'RF-GAM-09', 'RF-GAM-10', 'RF-LEG-01'],
+    api: ['GET /api/student/games', 'GET /api/student/game-profile', 'GET /api/student/game-profile/prizes', 'GET /api/student/pause', 'POST /api/student/pause'],
+  },
+  {
+    path: '/juegos/:code',
+    title: 'Partida',
+    access: 'student',
+    about: 'Un juego por carpeta. La dificultad viene del nivel, no se escribe aquí. Si finish se queda sin respuesta, se repite: devuelve el mismo resultado.',
+    refs: ['RF-GAM-06', 'RF-GAM-09'],
+    api: ['POST /api/student/games/{code}/sessions', 'GET /api/student/games/sessions/current', 'POST /api/student/games/sessions/{id}/finish', 'POST /api/student/games/sessions/{id}/abandon'],
+  },
+  {
+    path: '/ruleta',
+    title: 'Ruleta',
+    access: 'student',
+    about: 'Un giro gratis al día y los ganados, con sus probabilidades a la vista. El sorteo ocurre en la base: aquí solo se anima.',
+    refs: ['RF-GAM-02'],
+    api: ['GET /api/student/roulette/odds', 'POST /api/student/roulette/spin', 'GET /api/student/roulette/spins'],
+  },
+  {
+    path: '/rankings',
+    title: 'Rankings',
+    access: 'student',
+    about: 'El semanal de compras, el de cada juego y los podios.',
+    refs: ['RF-GAM-03', 'RF-GAM-08'],
+    api: ['GET /api/student/rankings/weekly', 'GET /api/student/rankings/games/{code}', 'GET /api/student/rankings/podiums', 'GET /api/student/rankings/podiums/avatar'],
+  },
+  {
+    path: '/pase',
+    title: 'Pase AmaiCoin',
+    access: 'student',
+    about: 'Los 10 niveles, las misiones y los premios. Se compra como un producto más.',
+    refs: ['RF-MON-09', 'RF-PAS-01'],
+    api: ['GET /api/student/pass'],
+  },
+  {
+    path: '/avatar',
+    title: 'Mi personaje',
+    access: 'student',
+    about: 'Las capas llegan ordenadas de atrás hacia adelante. Armario por espacios y cambio de personaje, con el precio que se mostró.',
+    refs: ['RF-AVA-01', 'RF-AVA-03'],
+    api: ['GET /api/student/avatar', 'GET /api/student/avatar/wardrobe', 'PUT /api/student/avatar/items/{productId}', 'DELETE /api/student/avatar/items/{productId}', 'GET /api/student/character', 'PUT /api/student/character'],
+  },
+  {
+    path: '/concurso',
+    title: 'Concurso de avatares',
+    access: 'student',
+    about: 'Un voto al mes.',
+    refs: ['RF-AVA-02'],
+    api: ['GET /api/student/avatar-contest', 'GET /api/student/avatar-contest/candidates', 'POST /api/student/avatar-contest/votes'],
+  },
+
+  // ---------------------------------------------------------------- vendedor
+  {
+    path: '/vendedor',
+    title: 'Por retirar',
+    access: 'vendor',
+    about: 'Escanear el QR o escribir el código, ver qué cobrar y pulsar Despachado. Solo lo necesario para entregar.',
+    refs: ['RF-DSP-01', 'RNF-INT-06', 'RNF-USA-03'],
+    api: ['GET /api/vendor/orders', 'POST /api/vendor/orders/search', 'POST /api/vendor/orders/{id}/dispatch'],
+  },
+  {
+    path: '/vendedor/caja',
+    title: 'Caja',
+    access: 'vendor',
+    about: 'Abrir y cerrar el turno. Al cerrar se cuentan el efectivo y los productos: mientras se cuenta, no se muestra el stock ni lo esperado (RN-81).',
+    refs: ['RF-TUR-02'],
+    api: ['GET /api/vendor/cash-sessions/turns', 'GET /api/vendor/cash-sessions', 'POST /api/vendor/cash-sessions', 'GET /api/vendor/cash-sessions/{id}', 'GET /api/vendor/cash-sessions/{id}/products-to-count', 'POST /api/vendor/cash-sessions/{id}/close'],
+  },
+  {
+    path: '/vendedor/ventas',
+    title: 'Venta directa',
+    access: 'vendor',
+    about: 'Lo que se vende sin la app, producto por producto, con un requestKey por venta.',
+    refs: ['RF-TUR-02.7', 'RF-TUR-02.8'],
+    api: ['GET /api/vendor/direct-sales', 'GET /api/vendor/direct-sales/products', 'POST /api/vendor/direct-sales', 'POST /api/vendor/direct-sales/{id}/void'],
+  },
+
+  // ---------------------------------------------------------------- administrador
+  {
+    path: '/admin/pagos',
+    title: 'Pagos por validar',
+    access: 'admin',
+    group: 'Hoy',
+    about: 'La cola de capturas. Pregunta cada minuto cuántas esperan. AP021 no es un rechazo: se muestra el aviso y se repite con confirmed.',
+    refs: ['RF-PAG-01'],
+    api: ['GET /api/admin/payments', 'GET /api/admin/payments/waiting', 'GET /api/admin/payments/{orderId}/receipt', 'POST /api/admin/payments/{orderId}/validate', 'POST /api/admin/payments/{orderId}/reject', 'POST /api/admin/payments/reject', 'POST /api/admin/payments/{orderId}/fix-validation'],
+  },
+  {
+    path: '/admin/reclamos',
+    title: 'Reclamos',
+    access: 'admin',
+    group: 'Hoy',
+    about: 'Volver a mirar una captura rechazada y responder una sola vez.',
+    refs: ['RF-PAG-04'],
+    api: ['GET /api/admin/receipt-claims', 'POST /api/admin/receipt-claims/{claimId}/resolve'],
+  },
+  {
+    path: '/admin/devoluciones',
+    title: 'Devoluciones',
+    access: 'admin',
+    group: 'Hoy',
+    about: 'Lo pagado y no entregado: registrar la devolución o anotar que el dinero nunca llegó.',
+    refs: ['RF-PAG-03'],
+    api: ['GET /api/admin/refunds', 'POST /api/admin/refunds/{orderId}', 'POST /api/admin/refunds/{orderId}/missing'],
+  },
+  {
+    path: '/admin/sin-retirar',
+    title: 'Pagados sin retirar',
+    access: 'admin',
+    group: 'Hoy',
+    about: 'Dar otro plazo o cerrar el caso.',
+    refs: ['RF-PAG-03.5'],
+    api: ['GET /api/admin/unclaimed-orders', 'POST /api/admin/unclaimed-orders/{orderId}/extend'],
+  },
+  {
+    path: '/admin/pedidos',
+    title: 'Pedidos',
+    access: 'admin',
+    group: 'Hoy',
+    about: 'Buscar por código, fechas o estudiante, ver el historial y anular con un motivo.',
+    refs: ['RF-FIN-01', 'RF-PED-03'],
+    api: ['GET /api/admin/reports/sales/orders', 'GET /api/admin/reports/sales/orders/by-code/{code}', 'GET /api/admin/reports/sales/orders/{id}/history', 'POST /api/admin/orders/{id}/cancel'],
+  },
+  {
+    path: '/admin/cajas',
+    title: 'Cajas y diferencias',
+    access: 'admin',
+    group: 'Hoy',
+    about: 'Todas las cajas, y los productos que no cuadraron al contar.',
+    refs: ['RF-TUR-02.6', 'RF-TUR-02.11'],
+    api: ['GET /api/admin/cash-sessions', 'GET /api/admin/cash-sessions/turns', 'GET /api/admin/cash-sessions/{id}', 'POST /api/admin/cash-sessions', 'GET /api/admin/cash-sessions/{id}/products-to-count', 'POST /api/admin/cash-sessions/{id}/close', 'GET /api/admin/reports/sales/stock-differences'],
+  },
+  {
+    path: '/admin/inventario',
+    title: 'Inventario',
+    access: 'admin',
+    group: 'Venta',
+    about: 'Stock por carrito, alertas, reposiciones, mermas y ajustes con su nota.',
+    refs: ['RF-INV-01'],
+    api: ['GET /api/admin/inventory', 'GET /api/admin/inventory/alerts', 'GET /api/admin/inventory/movements', 'POST /api/admin/inventory/movements', 'PUT /api/admin/inventory/{cartId}/{productId}/minimum'],
+  },
+  {
+    path: '/admin/productos',
+    title: 'Productos',
+    access: 'admin',
+    group: 'Venta',
+    about: 'Crear, editar y desactivar. Se guarda con la version leída: ante VERSION_CONFLICT, se vuelve a cargar.',
+    refs: ['RF-OPE-02'],
+    api: ['GET /api/admin/products', 'GET /api/admin/products/{id}', 'POST /api/admin/products', 'PUT /api/admin/products/{id}', 'POST /api/admin/products/images'],
+  },
+  {
+    path: '/admin/promociones',
+    title: 'Promociones',
+    access: 'admin',
+    group: 'Venta',
+    about: 'Vigencia, productos, precio en TiendaCoin y cupos.',
+    refs: ['RF-MON-04'],
+    api: ['GET /api/admin/promotions', 'POST /api/admin/promotions', 'PUT /api/admin/promotions/{id}', 'GET /api/admin/promotions/{id}/products', 'PUT /api/admin/promotions/{id}/products/{productId}'],
+  },
+  {
+    path: '/admin/escuelas',
+    title: 'Escuelas, carritos y turnos',
+    access: 'admin',
+    group: 'Venta',
+    about: 'Qué carrito atiende qué escuela, qué día y a qué hora, quién vende y qué días no se atiende.',
+    refs: ['RF-OPE-01'],
+    api: ['GET /api/admin/locations', 'POST /api/admin/locations', 'PUT /api/admin/locations/{id}', 'GET /api/admin/carts', 'POST /api/admin/carts', 'PUT /api/admin/carts/{id}', 'GET /api/admin/carts/{id}/staff', 'PUT /api/admin/carts/{id}/staff/{userId}', 'DELETE /api/admin/carts/{id}/staff/{userId}', 'GET /api/admin/schedules', 'POST /api/admin/schedules', 'PUT /api/admin/schedules/{id}', 'GET /api/admin/days-off', 'POST /api/admin/days-off', 'DELETE /api/admin/days-off/{id}'],
+  },
+  {
+    path: '/admin/juegos',
+    title: 'Juegos',
+    access: 'admin',
+    group: 'Fidelización',
+    about: 'Encender, calibrar niveles y revisar partidas y jugadores sospechosos.',
+    refs: ['RF-GAM-07', 'RF-GAM-09'],
+    api: ['GET /api/admin/games', 'POST /api/admin/games', 'PUT /api/admin/games/{code}', 'PUT /api/admin/games/{code}/levels', 'GET /api/admin/games/reports/usage', 'GET /api/admin/games/reports/sessions', 'GET /api/admin/games/reports/players', 'POST /api/admin/games/sessions/{id}/void', 'POST /api/admin/games/{code}/players/{userId}/reset'],
+  },
+  {
+    path: '/admin/premios',
+    title: 'Ruleta, códigos y premios',
+    access: 'admin',
+    group: 'Fidelización',
+    about: 'Premios de la ruleta con su peso, lotes de códigos físicos, y premios regalados o con otro plazo.',
+    refs: ['RF-OPE-02.5', 'RF-OPE-02.6', 'RF-GAM-05'],
+    api: ['GET /api/admin/roulette-prizes', 'POST /api/admin/roulette-prizes', 'PUT /api/admin/roulette-prizes/{id}', 'GET /api/admin/codes', 'POST /api/admin/codes', 'PUT /api/admin/codes/{id}', 'GET /api/admin/rewards', 'POST /api/admin/rewards', 'POST /api/admin/rewards/{id}/extend'],
+  },
+  {
+    path: '/admin/pase',
+    title: 'Temporadas del Pase',
+    access: 'admin',
+    group: 'Fidelización',
+    about: 'Editar niveles, misiones y premios antes de que empiece, ponerle fecha y regalar el Pase.',
+    refs: ['RF-PAS-01'],
+    api: ['GET /api/admin/pass-seasons', 'GET /api/admin/pass-seasons/{id}', 'GET /api/admin/pass-seasons/{id}/progress', 'POST /api/admin/pass-seasons', 'PUT /api/admin/pass-seasons/{id}', 'PUT /api/admin/pass-seasons/{id}/schedule', 'PUT /api/admin/pass-seasons/{id}/levels/{level}', 'DELETE /api/admin/pass-seasons/{id}', 'POST /api/admin/pass-seasons/gifts'],
+  },
+  {
+    path: '/admin/avatar',
+    title: 'Espacios del avatar',
+    access: 'admin',
+    group: 'Fidelización',
+    about: 'Los espacios donde se ponen las prendas y el orden de sus capas.',
+    refs: ['RF-AVA-01'],
+    api: ['GET /api/admin/avatar-slots', 'POST /api/admin/avatar-slots', 'PUT /api/admin/avatar-slots/{code}'],
+  },
+  {
+    path: '/admin/monedas',
+    title: 'Monedas y saldos',
+    access: 'admin',
+    group: 'Dinero',
+    about: 'Ajustes con nota y PIN, movimiento, deuda en TiendaCoin y descuadres.',
+    refs: ['RF-MON-08'],
+    api: ['GET /api/admin/coin-adjustments', 'POST /api/admin/coin-adjustments', 'POST /api/admin/wallet-adjustments', 'GET /api/admin/reports/money/flow', 'GET /api/admin/reports/money/liability', 'GET /api/admin/reports/money/mismatches'],
+  },
+  {
+    path: '/admin/ingresos',
+    title: 'Ingresos y rentabilidad',
+    access: 'admin',
+    group: 'Dinero',
+    about: 'Ingresos reales, ventas por producto, margen del mes, guardarraíles, indicadores y simulador.',
+    refs: ['RF-FIN-02', 'RNF-ECO-01'],
+    api: ['GET /api/admin/reports/sales/revenue', 'GET /api/admin/reports/sales/products', 'GET /api/admin/profitability/monthly', 'GET /api/admin/profitability/indicators', 'GET /api/admin/profitability/guardrails', 'POST /api/admin/profitability/simulation'],
+  },
+  {
+    path: '/admin/parametros',
+    title: 'Parámetros y documentos',
+    access: 'admin',
+    group: 'Sistema',
+    about: 'Las reglas del negocio, la cuenta DeUna y los textos legales. Los marcados con sensitive piden ingreso reciente y PIN (AP018).',
+    refs: ['RF-OPE-02.8', 'RF-LEG-01'],
+    api: ['GET /api/admin/settings', 'PUT /api/admin/settings/{key}', 'GET /api/admin/documents', 'POST /api/admin/documents'],
+  },
+  {
+    path: '/admin/cuentas',
+    title: 'Personal y cuentas',
+    access: 'admin',
+    group: 'Sistema',
+    about: 'Crear personal, roles, bloqueos, alias ofensivos, PIN, pausas y eliminar los datos de quien lo pide.',
+    refs: ['RF-AUT-02', 'RF-PRI-01'],
+    api: ['GET /api/admin/staff', 'POST /api/admin/staff', 'POST /api/admin/users/search', 'GET /api/admin/users/{id}', 'PUT /api/admin/users/{id}/role', 'PUT /api/admin/users/{id}/active', 'PUT /api/admin/users/{id}/full-name', 'DELETE /api/admin/users/{id}/display-name', 'POST /api/admin/users/{id}/unblock', 'POST /api/admin/users/{id}/unlock-credentials', 'DELETE /api/admin/users/{id}/pin', 'DELETE /api/admin/users/{userId}/pause', 'GET /api/admin/privacy/{userId}', 'POST /api/admin/privacy/{userId}/anonymize'],
+  },
+  {
+    path: '/admin/seguridad',
+    title: 'Seguridad y bitácora',
+    access: 'admin',
+    group: 'Sistema',
+    about: 'Cuentas bloqueadas o fallando, y quién cambió qué.',
+    refs: ['RF-AUT-02.10', 'RF-AUT-02.11'],
+    api: ['GET /api/admin/audit', 'GET /api/admin/security'],
+  },
+]

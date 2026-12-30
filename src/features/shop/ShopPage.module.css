@@ -1,0 +1,89 @@
+.school {
+  width: 22rem;
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+.school select {
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--papel);
+  border: 2px solid var(--mora);
+  font-weight: 400;
+}
+
+.turns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.turns legend {
+  padding: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.turn {
+  display: grid;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-4);
+  background: var(--papel);
+  border: 2px solid var(--mora);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+/* El botón de opción sigue ahí para el teclado y el lector de pantalla. */
+.turn input {
+  position: absolute;
+  opacity: 0;
+}
+
+.turn:has(:checked) {
+  background: var(--limon);
+}
+
+.turn:has(:focus-visible) {
+  outline: 3px solid var(--mora);
+  outline-offset: 2px;
+}
+
+.products {
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.product {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--mora) 25%, transparent);
+}
+
+.product img,
+.noImage {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  background: var(--papel);
+}
+
+.product strong {
+  font-size: 1.1875rem;
+  white-space: nowrap;
+}
+
+.product .coinPrice {
+  padding-inline: var(--space-2);
+  background: var(--limon);
+}
+
+.stock {
+  color: var(--menta);
+}

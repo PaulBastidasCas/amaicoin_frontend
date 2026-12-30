@@ -1,0 +1,15 @@
+.notice {
+  position: fixed;
+  z-index: 1;
+  inset: auto var(--space-4) calc(4.5rem + env(safe-area-inset-bottom));
+  max-width: 28rem;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--papel);
+  border: 2px solid var(--mora);
+}

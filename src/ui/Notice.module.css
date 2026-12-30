@@ -1,0 +1,9 @@
+.notice {
+  padding: var(--space-3) var(--space-4);
+  background: var(--papel);
+  border-left: 6px solid var(--limon);
+}
+
+.error {
+  border-color: var(--frambuesa);
+}

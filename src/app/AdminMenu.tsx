@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Page } from '@/ui/Page'
-import { screens } from './screens'
+import { screens } from './modules'
 
 const grupos = [...new Set(screens.flatMap(({ group }) => group ?? []))]
 

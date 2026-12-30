@@ -1,6 +1,7 @@
+import { Link } from 'react-router'
+import type { Screen } from '@/lib/module'
 import { Notice } from '@/ui/Notice'
 import { Page } from '@/ui/Page'
-import type { Screen } from './screens'
 
 /** Una pantalla por hacer. En desarrollo dice qué construir; en producción, solo que todavía no está. */
 export function PendingScreen({ screen }: { screen: Screen }) {
@@ -20,6 +21,9 @@ export function PendingScreen({ screen }: { screen: Screen }) {
               </li>
             ))}
           </ul>
+          <p>
+            <Link to="/mapa">Ver el mapa de la PWA</Link>
+          </p>
         </>
       )}
     </Page>

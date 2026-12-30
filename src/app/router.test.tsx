@@ -7,9 +7,8 @@ import { expect, test, vi } from 'vitest'
 import { createQueryClient } from '@/api/queryClient'
 import { start } from '@/session/store'
 import { fakeApi, noSession, ok, problem, sessionOf } from '@/test/fakeApi'
-import { ready } from './ready'
+import { modules, screens } from './modules'
 import { routes } from './router'
-import { screens } from './screens'
 
 const CONFIG = ok({ passwordLogin: true })
 
@@ -89,8 +88,12 @@ test('existen las direcciones que el backend escribe en sus correos', () => {
   }
 })
 
-test('ninguna dirección se repite, y lo que está hecho está en el mapa', () => {
+test('ninguna dirección se repite, y todas se abren aunque falte hacerlas', async () => {
   const direcciones = screens.map(({ path }) => path)
   expect(new Set(direcciones).size).toBe(direcciones.length)
-  expect(direcciones).toEqual(expect.arrayContaining(Object.keys(ready)))
+
+  fakeApi({ 'POST /api/auth/refresh': ok(sessionOf('ADMIN')) })
+  await abrir('/mapa')
+  for (const { title } of modules) expect(await screen.findByRole('heading', { name: new RegExp(`^${title}: `) })).toBeVisible()
+  expect(screen.getAllByRole('listitem')).toHaveLength(direcciones.length)
 })

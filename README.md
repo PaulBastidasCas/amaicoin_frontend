@@ -25,27 +25,37 @@ Para que la tienda muestre algo, el administrador debe haber creado una escuela,
 
 ## Carpetas
 
-- `src/app`: el armazón. `screens.ts` es el mapa de todas las pantallas; `ready.ts`, cuáles están hechas.
-- `src/api`: la única puerta a la red, los errores y los tipos.
+- `src/app`: el armazón. `modules.ts` junta los módulos, en el orden en que conviene hacerlos.
+- `src/features`: una carpeta por módulo, con lo de todos los roles. Son 17 y entre todos tienen las 46 pantallas y las 207 rutas de la API.
+- `src/api`: la única puerta a la red, los errores, y los tipos y las llamadas que usa más de un módulo.
 - `src/session`: quién ingresó y cómo se renueva su sesión.
-- `src/features`: una carpeta por funcionalidad, con sus pantallas y sus consultas.
 - `src/ui`: piezas que usan todas. Los colores y los espacios están en `base.css`.
 - `src/lib`: formatos, clave de solicitud y preferencias del teléfono.
 - `src/test`: el backend de mentira de las pruebas.
 
-Una funcionalidad no usa otra: lo que comparten va en `ui`, `lib`, `api` o `session`. ESLint lo comprueba, como ArchUnit en el backend.
+Un módulo no usa otro: lo que comparten va en `ui`, `lib`, `api` o `session`. ESLint lo comprueba, como ArchUnit en el backend.
+
+## Módulos
+
+Cada carpeta de `src/features` tiene:
+
+- `routes.ts`: sus pantallas, con la dirección, quién entra, qué se hace ahí, los requisitos del SRS y las rutas de la API que usa.
+- `api.ts`: una función por cada una de esas rutas, como `ordersApi.create(datos)`. Una prueba comprueba que no falte ni sobre ninguna.
+- `types.ts`: lo que se envía y lo que llega, con los mismos nombres que en Java.
+
+Con `npm run dev` encendido, `http://localhost:5173/mapa` muestra todos los módulos, sus pantallas y cuántas faltan.
 
 ## Hacer una pantalla
 
-1. Búscala en `src/app/screens.ts`: dice qué hace, sus requisitos del SRS y sus rutas de la API. También se ve al abrirla en `dev`.
-2. Crea `src/features/<funcionalidad>/<Nombre>Page.tsx`, con `export default`.
-3. Anótala en `src/app/ready.ts` con su dirección. Se descargará solo cuando alguien la abra.
+1. Ábrela en `dev`: mientras no exista, dice qué hace, sus requisitos y sus rutas.
+2. Crea `<Nombre>Page.tsx` en la carpeta de su módulo, con `export default`. Las consultas van en `queries.ts` y usan `api.ts`.
+3. En `routes.ts`, agrégale `page: lazy(() => import('./<Nombre>Page'))`. Se descargará solo cuando alguien la abra.
 
-`features/shop` sirve de ejemplo: las consultas en `queries.ts` y la pantalla aparte.
+`features/shop` sirve de ejemplo. Si dos módulos necesitan la misma llamada o el mismo tipo, pásalo a `src/api`, como `rewards.ts`.
 
 ## Reglas
 
-- **Llamar a la API**: siempre con `api`, de `@/api/client`. Agrega el JWT, lo renueva si venció y convierte todo fallo en `ApiError`.
+- **Llamar a la API**: con las funciones del `api.ts` del módulo, que usan `api`, de `@/api/client`. Agrega el JWT, lo renueva si venció y convierte todo fallo en `ApiError`.
 - **Errores**: se muestra `messageOf(error)`, que trae el texto del backend, y se decide con `hasCode(error, 'AP018')`. Nunca con el texto.
 - **Pedir o vender**: `newRequestKey()` se llama una vez por intento, y se repite la misma clave en cada reintento.
 - **Sesión**: el JWT vive en la memoria. Ni él ni nada de la sesión se guarda en `localStorage`.

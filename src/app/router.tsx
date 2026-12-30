@@ -1,29 +1,23 @@
-import { createElement } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AdminMenu } from './AdminMenu'
 import { CrashPage, NotFoundPage } from './ErrorPages'
 import { Layout } from './Layout'
+import { ModuleMap } from './ModuleMap'
+import { screens } from './modules'
 import { PendingScreen } from './PendingScreen'
-import { ready } from './ready'
 import { RequireAccess } from './RequireAccess'
-import { screens } from './screens'
 
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
     errorElement: <CrashPage />,
     children: [
-      ...screens.map((screen) => {
-        const Page = ready[screen.path]
-        return {
-          path: screen.path,
-          element: (
-            <RequireAccess access={screen.access}>
-              {Page ? createElement(Page) : <PendingScreen screen={screen} />}
-            </RequireAccess>
-          ),
-        }
-      }),
+      ...screens.map((screen) => ({
+        path: screen.path,
+        element: (
+          <RequireAccess access={screen.access}>{screen.page ? <screen.page /> : <PendingScreen screen={screen} />}</RequireAccess>
+        ),
+      })),
       {
         path: '/admin',
         element: (
@@ -32,6 +26,7 @@ export const routes: RouteObject[] = [
           </RequireAccess>
         ),
       },
+      ...(import.meta.env.DEV ? [{ path: '/mapa', element: <ModuleMap /> }] : []),
       { path: '*', element: <NotFoundPage /> },
     ],
   },

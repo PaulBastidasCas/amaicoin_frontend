@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import type { UserRole } from '@/api/types'
+import type { Access } from '@/lib/module'
 import { start } from '@/session/store'
 import { useSession } from '@/session/useSession'
 import { Button } from '@/ui/Button'
 import { Loading } from '@/ui/Loading'
 import { Page } from '@/ui/Page'
-import type { Access } from './screens'
 
 const ROLES: Record<Access, UserRole[]> = {
   public: ['STUDENT', 'VENDOR', 'ADMIN'],

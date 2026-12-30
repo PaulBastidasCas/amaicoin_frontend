@@ -34,3 +34,10 @@ export function multipart(data: unknown, fileName: string, file: Blob): FormData
   formulario.set(fileName, file)
   return formulario
 }
+
+/** Un archivo solo, sin datos. */
+export function filePart(fileName: string, file: Blob): FormData {
+  const formulario = new FormData()
+  formulario.set(fileName, file)
+  return formulario
+}
